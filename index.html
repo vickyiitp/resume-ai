@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20fill='none'%20viewBox='0%200%2024%2024'%20stroke-width='1.5'%20stroke='%232563eb'%3E%3Cpath%20stroke-linecap='round'%20stroke-linejoin='round'%20d='M9%2012h6m-6%204h6m2%205H7a2%202%200%2001-2-2V5a2%202%200%20012-2h5.586a1%201%200%2001.707.293l5.414%205.414a1%201%200%2001.293.707V19a2%202%200%2001-2%202z'%20/%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Resume Architect by vickyiitp</title>
+    <meta name="description" content="Build a job-winning resume with AI. Get personalized feedback, professional templates, and AI-powered content suggestions to land your dream job." />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="AI Resume Architect by vickyiitp" />
+    <meta property="og:description" content="Build a job-winning resume with AI. Get personalized feedback, professional templates, and AI-powered content suggestions to land your dream job." />
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:title" content="AI Resume Architect by vickyiitp" />
+    <meta property="twitter:description" content="Build a job-winning resume with AI. Get personalized feedback, professional templates, and AI-powered content suggestions to land your dream job." />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&family=Lora:wght@700&display=swap');
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f1f5f9; /* slate-100 */
+        color: #334155; /* slate-700 */
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      .font-dancing-script {
+        font-family: 'Dancing Script', cursive;
+      }
+      
+      /* Initial Loader Styles */
+      #loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f1f5f9; /* slate-100 */
+        z-index: 9999;
+        transition: opacity 0.3s ease-in-out;
+      }
+      .spinner {
+        width: 56px;
+        height: 56px;
+        border: 7px solid #dbeafe; /* blue-100 */
+        border-bottom-color: #3b82f6; /* blue-500 */
+        border-radius: 50%;
+        display: inline-block;
+        box-sizing: border-box;
+        animation: rotation 1s linear infinite;
+      }
+      @keyframes rotation {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      
+      /* Toast Animation */
+      @keyframes fade-in-down {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in-down {
+        animation: fade-in-down 0.5s ease-out forwards;
+      }
+      
+      /* PDF Download Helper - Enhanced for better matching */
+      .print-container {
+        position: fixed !important;
+        top: -10000px !important;
+        left: 0 !important;
+        z-index: -100 !important;
+        background-color: white !important;
+        opacity: 1 !important;
+        pointer-events: none !important;
+        visibility: hidden !important;
+        /* Ensure fonts are loaded */
+        font-family: inherit !important;
+        -webkit-font-smoothing: antialiased !important;
+        -moz-osx-font-smoothing: grayscale !important;
+        /* Allow content to flow naturally */
+        width: 816px !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      /* Ensure consistent rendering across different templates */
+      #resume-to-download {
+        box-sizing: border-box !important;
+        width: 816px !important; /* 8.5 inches at 96 DPI */
+        max-width: 816px !important;
+        min-height: auto !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+        overflow: hidden !important; /* Prevent any overflow */
+        page-break-inside: avoid !important;
+        /* Better text rendering */
+        text-rendering: optimizeLegibility !important;
+        font-smooth: always !important;
+        -webkit-font-smoothing: antialiased !important;
+        -moz-osx-font-smoothing: grayscale !important;
+        /* Optimize for PDF generation */
+        padding: 2rem !important; /* More compact padding */
+        margin: 0 !important;
+        line-height: 1.4 !important; /* Tighter line spacing */
+        /* Fix text wrapping */
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        hyphens: auto !important;
+      }
+
+      /* Global text wrapping fixes */
+      #resume-to-download * {
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        box-sizing: border-box !important;
+      }
+
+      #resume-to-download p, 
+      #resume-to-download li, 
+      #resume-to-download span,
+      #resume-to-download a {
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+
+      /* Make professional template more compact for PDF */
+      .template-professional {
+        font-size: 0.9rem !important; /* Slightly smaller base font */
+      }
+
+      .template-professional .professional-grid {
+        gap: 1.5rem !important; /* Reduced gap */
+      }
+
+      .template-professional .full-name {
+        font-size: 2.25rem !important; /* Slightly smaller name */
+        margin-bottom: 0.25rem !important;
+      }
+
+      #resume-to-download * {
+        box-sizing: border-box !important;
+      }
+
+      /* Force font loading for PDF */
+      @media print {
+        @page {
+          margin: 0;
+          size: auto;
+        }
+        
+        body {
+          font-family: 'Inter', sans-serif !important;
+          -webkit-print-color-adjust: exact !important;
+          color-adjust: exact !important;
+        }
+        
+        .template-classic {
+          font-family: 'Georgia', serif !important;
+        }
+        
+        .template-executive .full-name,
+        .template-executive .section-title {
+          font-family: 'Lora', serif !important;
+        }
+        
+        .template-executive {
+          font-family: 'Lato', sans-serif !important;
+        }
+      }
+
+
+      /* THEME STYLES */
+      /* Modern Theme (Enhanced) */
+      .template-modern { font-family: 'Inter', sans-serif; line-height: 1.6; }
+      .template-modern header { text-align: left; border-bottom: 2px solid #93c5fd; padding-bottom: 1rem; }
+      .template-modern header .full-name { color: #1e3a8a; font-weight: 800; font-size: 2.5rem; margin-bottom: 0.5rem; }
+      .template-modern .contact-info { justify-content: flex-start; column-gap: 1rem; }
+      .template-modern .section-title { color: #1d4ed8; font-weight: 700; border-color: #dbeafe; text-transform: none; letter-spacing: normal; font-size: 1.125rem; }
+      .template-modern h3 { font-weight: 600; color: #1e40af; }
+      .template-modern .contact-info a:hover { color: #1d4ed8; }
+      
+      /* Professional Theme */
+      .template-professional { font-family: 'Inter', sans-serif; }
+      .template-professional .full-name { color: #1e3a8a; }
+      .template-professional .professional-grid { 
+        display: grid; 
+        grid-template-columns: minmax(200px, 1fr) minmax(400px, 2.5fr); 
+        gap: 2rem; 
+        width: 100%;
+        overflow: hidden;
+      }
+      .template-professional .professional-sidebar { 
+        border-right: 1px solid #e2e8f0; 
+        padding-right: 1.5rem; 
+        min-width: 0; /* Allow shrinking */
+        overflow: hidden;
+        word-wrap: break-word;
+        hyphens: auto;
+      }
+      .template-professional .professional-main { 
+        min-width: 0; /* Allow shrinking */
+        overflow: hidden;
+        word-wrap: break-word;
+        hyphens: auto;
+      }
+      .template-professional .professional-sidebar .section-title { font-size: 0.9rem; color: #475569; border: none; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
+      .template-professional .professional-main .section-title { font-size: 1.25rem; color: #1e3a8a; border-bottom: 2px solid #93c5fd; padding-bottom: 0.25rem; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700;}
+      .template-professional h3 { font-size: 1.05em; font-weight: 600; }
+      .template-professional .list-disc { margin-left: 1rem; }
+      .template-professional .contact-info { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+      .template-professional .professional-grid { min-height: auto; height: auto; }
+      .template-professional .professional-sidebar, .template-professional .professional-main { min-height: auto; }
+      
+      /* Fix text overflow issues */
+      .template-professional * {
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        hyphens: auto !important;
+        max-width: 100% !important;
+      }
+      
+      .template-professional p, 
+      .template-professional li, 
+      .template-professional span,
+      .template-professional a {
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+      
+      .template-professional .flex {
+        flex-wrap: wrap !important;
+        min-width: 0 !important;
+      }
+      
+      .template-professional .whitespace-nowrap {
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+
+      /* Classic Theme */
+      .template-classic { font-family: 'Georgia', serif; }
+      .template-classic .full-name { color: #1f2937; letter-spacing: 0.1em; }
+      .template-classic .section-title { color: #334155; border-color: #334155; text-transform: uppercase; font-size: 0.9rem; font-weight: 600; }
+      .template-classic h3 { font-size: 1.05em; }
+
+      /* Creative Theme */
+      .template-creative { font-family: 'system-ui', sans-serif; }
+      .template-creative .full-name { color: #7e22ce; font-weight: 800; }
+      .template-creative .section-title { color: #9333ea; border-color: #d8b4fe; border-style: dashed; }
+      .template-creative a { color: #9333ea; }
+      .template-creative a:hover { color: #7e22ce; }
+      
+      /* Executive Theme */
+      .template-executive { font-family: 'Lato', sans-serif; line-height: 1.6; }
+      .template-executive .full-name { font-family: 'Lora', serif; color: #172554; font-size: 2.5rem; letter-spacing: 1px; }
+      .template-executive .section-title { font-family: 'Lora', serif; color: #1e3a8a; border-color: #93c5fd; border-bottom-width: 2px; font-size: 1.1rem; letter-spacing: 1px;}
+      .template-executive h3 { font-family: 'Lato', sans-serif; font-weight: 700; font-size: 1.05em; color: #1e40af; }
+      .template-executive .contact-info, .template-executive .contact-info a { color: #475569; }
+      .template-executive a { color: #1e40af; }
+      .template-executive a:hover { color: #1d4ed8; }
+      .template-executive section { margin-bottom: 1.25rem; }
+
+      /* Technical Theme */
+      .template-technical { font-family: 'Inter', sans-serif; font-size: 0.85rem; }
+      .template-technical .full-name { color: #166534; font-weight: 700; font-size: 2rem; }
+      .template-technical .section-title { color: #475569; border: none; font-size: 1rem; font-weight: 600; font-style: italic;}
+      .template-technical .section-title::before { content: '// '; color: #94a3b8; }
+      .template-technical h3 { color: #1f2937; font-weight: 600; font-size: 1em;}
+      .template-technical .italic { font-style: normal; color: #4b5563; }
+      .template-technical .list-disc { list-style-type: '» '; padding-left: 1.25rem; }
+      .template-technical .skills-section .flex { display: block; margin-bottom: 0.75rem; }
+      .template-technical .skills-section h4 { text-align: left; width: auto; font-weight: 600; color: #334155; }
+      .template-technical .skills-section p { width: auto; font-family: monospace; background-color: #f1f5f9; padding: 0.125rem 0.375rem; border-radius: 0.25rem; display: inline-block; margin-top: 0.25rem; }
+      .template-technical a { color: #15803d; text-decoration: underline; }
+      .template-technical a:hover { color: #166534; }
+
+    </style>
+</head>
+  <body>
+    <div id="root">
+      <div id="loader">
+        <div class="spinner"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/index.tsx"></script>
+  </body>
+</html>
