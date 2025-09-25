@@ -148,7 +148,10 @@ const handleError = (res, error, context) => {
 };
 
 app.post('/api/generate', async (req, res) => {
+  console.log('📝 Received API request:', req.body.model);
+  
   if (apiKeyManager.apiKeys.length === 0) {
+    console.error('❌ No API keys configured');
     return res.status(500).json({ 
       error: "No API keys configured. Please add your Gemini API keys to the .env file." 
     });
@@ -157,6 +160,7 @@ app.post('/api/generate', async (req, res) => {
   const { model, contents, config } = req.body;
 
   if (!model || !contents) {
+    console.error('❌ Missing required fields:', { model: !!model, contents: !!contents });
     return res.status(400).json({ error: 'Missing required fields: model and contents.' });
   }
 
@@ -164,12 +168,14 @@ app.post('/api/generate', async (req, res) => {
   let attemptedKeys = 0;
   const maxAttempts = Math.min(apiKeyManager.apiKeys.length, 3); // Try up to 3 keys max
 
+  console.log(`🔄 Starting API generation with ${apiKeyManager.apiKeys.length} available keys`);
+
   while (attemptedKeys < maxAttempts) {
     try {
       const keyObj = apiKeyManager.getNextAPIKey();
       const ai = new GoogleGenAI({ apiKey: keyObj.key });
       
-      console.log(`Attempting request with ${keyObj.id} (Attempt ${attemptedKeys + 1}/${maxAttempts})`);
+      console.log(`🔑 Attempting request with ${keyObj.id} (Attempt ${attemptedKeys + 1}/${maxAttempts})`);
       
       const response = await ai.models.generateContent({
         model,
@@ -189,26 +195,29 @@ app.post('/api/generate', async (req, res) => {
       attemptedKeys++;
       lastError = error;
       
+      console.error(`❌ API error (attempt ${attemptedKeys}):`, error.message);
+      
       // Check if this is a rate limiting or quota error
       if (error.message && (
         error.message.includes('quota') || 
         error.message.includes('rate') ||
         error.message.includes('limit') ||
-        error.message.includes('429')
+        error.message.includes('429') ||
+        error.message.includes('RESOURCE_EXHAUSTED')
       )) {
-        console.warn(`Rate limit/quota error, trying next API key...`);
+        console.warn(`⚠️ Rate limit/quota error, trying next API key...`);
         // Mark this key as temporarily failed
         const keyObj = apiKeyManager.apiKeys[apiKeyManager.currentIndex === 0 ? apiKeyManager.apiKeys.length - 1 : apiKeyManager.currentIndex - 1];
         apiKeyManager.markKeyAsFailed(keyObj.key);
       } else {
-        console.error(`API error (non-rate-limit):`, error.message);
+        console.error(`🔴 API error (non-rate-limit):`, error.message);
         // For non-rate-limit errors, don't mark key as failed, just try next
       }
     }
   }
   
   // All attempts failed
-  console.error(`All ${maxAttempts} API key attempts failed`);
+  console.error(`💥 All ${maxAttempts} API key attempts failed. Last error:`, lastError?.message);
   handleError(res, lastError, 'content generation (all keys exhausted)');
 });
 
@@ -225,8 +234,12 @@ if (process.env.NODE_ENV === 'production') {
   const distPath = path.join(__dirname, 'dist');
   app.use(express.static(distPath));
 
-  // For any other GET request, serve the index.html from the dist folder
+  // For any NON-API GET request, serve the index.html from the dist folder
   app.get('*', (req, res) => {
+    // Don't serve HTML for API routes
+    if (req.path.startsWith('/api/')) {
+      return res.status(404).json({ error: 'API endpoint not found' });
+    }
     res.sendFile(path.resolve(distPath, 'index.html'));
   });
 }
