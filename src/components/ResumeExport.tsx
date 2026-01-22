@@ -5,7 +5,7 @@ import { DownloadIcon } from '@/components/icons/DownloadIcon';
 import { CodeIcon } from '@/components/icons/CodeIcon';
 import { RefreshIcon } from '@/components/icons/RefreshIcon';
 import { CheckCircleIcon } from '@/components/icons/CheckCircleIcon';
-import Button from '@/components/ui/Button';
+import  Button  from '@/components/ui/Button';
 
 interface ResumeExportProps {
   resumeData: ResumeData;
@@ -106,10 +106,10 @@ const ResumeExport: React.FC<ResumeExportProps> = ({ resumeData }) => {
             <div className="flex gap-2">
               {generatedJson && (
                  <>
-                    <Button variant="outline" size="sm" onClick={handleCopy}>
+                    <Button variant="secondary" onClick={handleCopy}>
                         {copied ? 'Copied!' : 'Copy JSON'}
                     </Button>
-                     <Button variant="primary" size="sm" onClick={handleDownload} className="flex items-center gap-2">
+                     <Button variant="primary" onClick={handleDownload} className="flex items-center gap-2">
                         <DownloadIcon className="w-4 h-4" />
                         Download .json
                     </Button>

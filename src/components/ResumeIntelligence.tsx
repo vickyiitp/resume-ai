@@ -5,7 +5,6 @@ import {
   getSkillGapAnalysis, 
   getCompanyFitAnalysis, 
   getResumeHealthAnalysis,
-  getJDMatchAnalysis,
   getRecruiterSummary
 } from '@/services/geminiService';
 import Button from '@/components/ui/Button';
