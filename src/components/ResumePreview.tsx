@@ -22,19 +22,28 @@ const ResumePreview = forwardRef<HTMLDivElement, ResumePreviewProps>(({ resumeDa
   if (template === TemplateType.PROFESSIONAL) {
     return (
         <div id="resume-to-download" ref={ref} className={`bg-white p-8 shadow-lg rounded-lg border border-slate-200 text-sm template-professional`}>
-            <header className="text-left mb-6 pb-4 border-b border-slate-200">
-                <h1 className="text-4xl font-extrabold tracking-tight full-name">{personalDetails.fullName || 'Your Name'}</h1>
-                {experience.length > 0 && experience[0].jobTitle &&
-                    <p className="text-lg text-slate-600 font-medium">{experience[0].jobTitle}</p>
-                }
+            <header className="w-full mb-8 pb-6 border-b border-slate-200">
+                <div className="flex items-start gap-6 w-full">
+                    {personalDetails.photo && (
+                        <div className="flex-shrink-0">
+                            <img src={personalDetails.photo} alt={personalDetails.fullName} className="w-20 h-20 rounded-full object-cover shadow-lg border-2 border-slate-200" />
+                        </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                        <h1 className="text-4xl font-extrabold tracking-tight full-name break-words leading-tight mb-2">{personalDetails.fullName || 'Your Name'}</h1>
+                        {experience.length > 0 && experience[0].jobTitle &&
+                            <p className="text-lg text-slate-600 font-medium break-words">{experience[0].jobTitle}</p>
+                        }
+                    </div>
+                </div>
             </header>
-            <div className="professional-grid">
+            <div className="professional-grid w-full">
                 <aside className="professional-sidebar">
                     <PreviewSection title="Contact" hasContent={true} className="contact-section">
                         <div className="space-y-2 text-sm text-slate-700 contact-info">
-                            {personalDetails.email && <div className="flex items-start gap-2"><MailIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><span>{personalDetails.email}</span></div>}
-                            {personalDetails.phoneNumber && <div className="flex items-start gap-2"><PhoneIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><span>{personalDetails.phoneNumber}</span></div>}
-                            {personalDetails.location && <div className="flex items-start gap-2"><LocationIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><span>{personalDetails.location}</span></div>}
+                            {personalDetails.email && <div className="flex items-start gap-2"><MailIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><span className="break-all">{personalDetails.email}</span></div>}
+                            {personalDetails.phoneNumber && <div className="flex items-start gap-2"><PhoneIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><span className="break-all">{personalDetails.phoneNumber}</span></div>}
+                            {personalDetails.location && <div className="flex items-start gap-2"><LocationIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><span className="break-words">{personalDetails.location}</span></div>}
                             {personalDetails.website && <div className="flex items-start gap-2"><LinkIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><a href={`https://${personalDetails.website.replace(/^https?:\/\//, '')}`} className="hover:underline break-all">{personalDetails.website}</a></div>}
                             {personalDetails.linkedin && <div className="flex items-start gap-2"><LinkedinIcon className="w-4 h-4 mt-0.5 flex-shrink-0" /><a href={`https://${personalDetails.linkedin.replace(/^https?:\/\//, '')}`} className="hover:underline break-all">{personalDetails.linkedin}</a></div>}
                         </div>

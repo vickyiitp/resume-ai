@@ -12,7 +12,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // API Key Management
 class APIKeyManager {
@@ -68,21 +69,15 @@ class APIKeyManager {
       throw new Error('No API keys available');
     }
     
-    // If we only have one key, use it
-    if (this.apiKeys.length === 1) {
-      const keyObj = this.apiKeys[0];
-      this.keyUsageCount.set(keyObj.key, this.keyUsageCount.get(keyObj.key) + 1);
-      return keyObj;
-    }
-    
     // Find the next available key that hasn't failed
     let attempts = 0;
     while (attempts < this.apiKeys.length) {
       const keyObj = this.apiKeys[this.currentIndex];
       
+      // Check if key is in failed list
       if (!this.failedKeys.has(keyObj.key)) {
         // Increment usage count
-        this.keyUsageCount.set(keyObj.key, this.keyUsageCount.get(keyObj.key) + 1);
+        this.keyUsageCount.set(keyObj.key, (this.keyUsageCount.get(keyObj.key) || 0) + 1);
         
         // Move to next key for round-robin
         this.currentIndex = (this.currentIndex + 1) % this.apiKeys.length;
@@ -95,17 +90,21 @@ class APIKeyManager {
       attempts++;
     }
     
-    // If all keys have failed, reset and try the first one
-    console.warn('All API keys have failed, resetting failed keys list');
+    // If all keys have failed, log warning, reset and return the current one anyway as last resort
+    console.warn('All API keys have temporarily failed or reached quotas. Resetting failed keys list to try again.');
     this.failedKeys.clear();
-    const keyObj = this.apiKeys[0];
-    this.keyUsageCount.set(keyObj.key, this.keyUsageCount.get(keyObj.key) + 1);
+    
+    const keyObj = this.apiKeys[this.currentIndex];
+    this.keyUsageCount.set(keyObj.key, (this.keyUsageCount.get(keyObj.key) || 0) + 1);
+    this.currentIndex = (this.currentIndex + 1) % this.apiKeys.length;
     return keyObj;
   }
   
   markKeyAsFailed(apiKey) {
+    if (!apiKey) return;
     this.failedKeys.add(apiKey);
-    console.warn(`Marking API key as failed: ${this.apiKeys.find(k => k.key === apiKey)?.id || 'Unknown'}`);
+    const keyData = this.apiKeys.find(k => k.key === apiKey);
+    console.warn(`Marking API key as failed: ${keyData?.id || 'Unknown'}`);
     
     // If all keys are failed, log warning
     if (this.failedKeys.size === this.apiKeys.length) {
@@ -171,24 +170,40 @@ app.post('/api/generate', async (req, res) => {
   console.log(`🔄 Starting API generation with ${apiKeyManager.apiKeys.length} available keys`);
 
   while (attemptedKeys < maxAttempts) {
+    let keyObj;
     try {
-      const keyObj = apiKeyManager.getNextAPIKey();
+      keyObj = apiKeyManager.getNextAPIKey();
       const ai = new GoogleGenAI({ apiKey: keyObj.key });
       
       console.log(`🔑 Attempting request with ${keyObj.id} (Attempt ${attemptedKeys + 1}/${maxAttempts})`);
       
-      const response = await ai.models.generateContent({
-        model,
-        contents,
-        config,
-      });
+      // Add timeout and more detailed error handling
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model,
+          contents,
+          config,
+        }),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Request timeout after 60 seconds')), 60000)
+        )
+      ]);
       
-      // Success! Create plain response object
-      const plainResponse = JSON.parse(JSON.stringify(response));
-      plainResponse.text = response.text;
-      
+      // Success!
+      // In @google/genai, response.text is a property.
+      // We manually construct our JSON response to ensure all needed data is included.
+      let responseText = '';
+      try {
+        responseText = response.text;
+      } catch (e) {
+        console.warn('Could not extract text from response (likely blocked by safety filters):', e.message);
+      }
+
       console.log(`✅ Request successful with ${keyObj.id}`);
-      res.json(plainResponse);
+      res.json({
+        ...response,
+        text: responseText
+      });
       return;
       
     } catch (error) {
@@ -197,21 +212,24 @@ app.post('/api/generate', async (req, res) => {
       
       console.error(`❌ API error (attempt ${attemptedKeys}):`, error.message);
       
-      // Check if this is a rate limiting or quota error
-      if (error.message && (
+      // Check if this is a rate limiting, quota or invalid key error
+      const isQuotaError = error.message && (
         error.message.includes('quota') || 
         error.message.includes('rate') ||
         error.message.includes('limit') ||
         error.message.includes('429') ||
         error.message.includes('RESOURCE_EXHAUSTED')
-      )) {
-        console.warn(`⚠️ Rate limit/quota error, trying next API key...`);
-        // Mark this key as temporarily failed
-        const keyObj = apiKeyManager.apiKeys[apiKeyManager.currentIndex === 0 ? apiKeyManager.apiKeys.length - 1 : apiKeyManager.currentIndex - 1];
-        apiKeyManager.markKeyAsFailed(keyObj.key);
-      } else {
-        console.error(`🔴 API error (non-rate-limit):`, error.message);
-        // For non-rate-limit errors, don't mark key as failed, just try next
+      );
+      
+      const isAuthError = error.status === 401 || error.status === 403 || (error.message && (
+        error.message.includes('API_KEY_INVALID') || 
+        error.message.includes('invalid') ||
+        error.message.includes('key')
+      ));
+
+      if (isQuotaError || isAuthError) {
+        console.warn(`⚠️ Key ${keyObj?.id} issue detected (${isQuotaError ? 'Quota' : 'Auth'}), marking as failed and trying next...`);
+        if (keyObj) apiKeyManager.markKeyAsFailed(keyObj.key);
       }
     }
   }

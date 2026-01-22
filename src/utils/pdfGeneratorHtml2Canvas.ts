@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { preloadFonts } from './fontLoader';
+import { fixResumeExportStyles } from './pdfExportFixer';
 
 /**
  * Alternative PDF generator using html2canvas for better style preservation
@@ -25,6 +26,11 @@ export const generatePdfWithHtml2Canvas = async (element: HTMLElement, filename:
       height: element.offsetHeight,
       onclone: (clonedDoc) => {
         console.log('Cloning document for canvas...');
+        
+        // APPLY CSS FIXES FOR PDF EXPORT
+        console.log('Applying PDF export style fixes...');
+        fixResumeExportStyles(clonedDoc);
+
         // Ensure fonts are applied in cloned document
         const style = clonedDoc.createElement('style');
         style.textContent = `

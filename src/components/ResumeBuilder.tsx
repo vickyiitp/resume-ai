@@ -9,7 +9,7 @@ import type { ToastData } from '@/App';
 
 import ResumeForm from '@/components/ResumeForm';
 import ResumePreview from '@/components/ResumePreview';
-import AIFeedback from '@/components/AIFeedback';
+import { ResumeIntelligence } from '@/components/ResumeIntelligence';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -21,7 +21,9 @@ import { TemplateSelector } from '@/components/TemplateSelector';
 import { ClipboardListIcon } from '@/components/icons/ClipboardListIcon';
 import { UndoIcon } from '@/components/icons/UndoIcon';
 import { RedoIcon } from '@/components/icons/RedoIcon';
-
+import { CodeIcon } from '@/components/icons/CodeIcon';
+import ResumeExport from '@/components/ResumeExport';
+import ResumeTips from '@/components/ResumeTips';
 
 const STEPS = [
     'Personal Details',
@@ -60,7 +62,29 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mobileView, setToast }) =
     const [isSuggestingJobs, setIsSuggestingJobs] = useState<boolean>(false);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
 
+    const [completeness, setCompleteness] = useState(0);
+
+    // Calculate completeness score whenever resumeData changes
+    React.useEffect(() => {
+        let score = 0;
+        if (resumeData.personalDetails.fullName) score += 15;
+        if (resumeData.personalDetails.email) score += 5;
+        if (resumeData.summary && resumeData.summary.length > 50) score += 10;
+        if (resumeData.experience.length > 0) score += 25;
+        if (resumeData.education.length > 0) score += 15;
+        if (resumeData.skills.length > 0) score += 20;
+        if (resumeData.projects.length > 0) score += 10;
+        setCompleteness(Math.min(score, 100));
+    }, [resumeData]);
+
     const resumePreviewRef = useRef<HTMLDivElement>(null);
+
+    const scrollToExport = () => {
+        const element = document.getElementById('resume-export-section');
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth' });
+        }
+    };
 
     const handleDownloadPdf = async () => {
         if (!resumeData.personalDetails.fullName.trim()) {
@@ -99,14 +123,42 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mobileView, setToast }) =
         setErrorFeedback(null);
         setFeedback(null);
         setSuggestedJobs([]);
+        
         try {
+            // Show initial loading message
+            setToast({ message: 'Starting AI analysis...', type: 'success' });
+            
             const result = await getResumeFeedback(resumeData, targetJob);
             setFeedback(result);
             setToast({ message: 'AI analysis complete!', type: 'success' });
         } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred.';
+            let errorMessage = 'AI analysis failed. Please try again.';
+            
+            if (err instanceof Error) {
+                // Handle specific error types
+                if (err.message.includes('JSON') || err.message.includes('parse')) {
+                    errorMessage = 'Server is starting up. Please try again in a moment.';
+                } else if (err.message.includes('timeout')) {
+                    errorMessage = 'Request timed out. The server may be busy, please try again.';
+                } else if (err.message.includes('network') || err.message.includes('fetch')) {
+                    errorMessage = 'Network error. Please check your connection and try again.';
+                } else {
+                    errorMessage = err.message;
+                }
+            }
+            
             setErrorFeedback(errorMessage);
             setToast({ message: errorMessage, type: 'error' });
+            
+            // Auto-retry after 3 seconds for server startup issues
+            if (errorMessage.includes('starting up')) {
+                setTimeout(() => {
+                    if (!feedback && !isLoadingFeedback) {
+                        setToast({ message: 'Auto-retrying AI analysis...', type: 'success' });
+                        handleGetFeedback();
+                    }
+                }, 3000);
+            }
         } finally {
             setIsLoadingFeedback(false);
         }
@@ -150,6 +202,17 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mobileView, setToast }) =
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             {/* Left Column: Form */}
             <div id="editor-column" className={`space-y-6 ${mobileView === 'preview' ? 'hidden' : ''} lg:block`}>
+                <div className="flex items-center justify-between mb-2">
+                     <span className="text-sm font-semibold text-slate-700">Profile Completeness</span>
+                     <span className="text-sm font-bold text-indigo-600">{completeness}%</span>
+                </div>
+                <div className="w-full bg-slate-200 rounded-full h-2.5 mb-6">
+                    <div 
+                        className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2.5 rounded-full transition-all duration-700 ease-out" 
+                        style={{ width: `${completeness}%` }}
+                    ></div>
+                </div>
+
                 <StepIndicator steps={STEPS} currentStep={currentStep} onStepClick={setCurrentStep} />
                 <div className="flex justify-end gap-2">
                     <Button onClick={undo} disabled={!canUndo} variant="secondary" icon={<UndoIcon className="w-4 h-4" />}>
@@ -173,6 +236,7 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mobileView, setToast }) =
                     setErrors={setErrors}
                     setToast={setToast}
                 />
+                 <ResumeTips currentStep={currentStep} />
             </div>
 
             {/* Right Column: Preview & AI Feedback */}
@@ -180,22 +244,29 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mobileView, setToast }) =
                 <Card id="preview-card">
                     <div className="flex justify-between items-center mb-4">
                         <h2 className="text-xl font-bold">Resume Preview</h2>
-                        <Button onClick={handleDownloadPdf} variant="secondary" icon={<DownloadIcon />} disabled={isDownloadingPdf}>
-                            {isDownloadingPdf ? 'Downloading...' : 'Download PDF'}
-                        </Button>
+                        <div className="flex gap-2">
+                             <Button onClick={scrollToExport} variant="secondary" icon={<CodeIcon className="w-4 h-4" />}>
+                                Export JSON
+                            </Button>
+                            <Button onClick={handleDownloadPdf} variant="primary" icon={<DownloadIcon />} disabled={isDownloadingPdf}>
+                                {isDownloadingPdf ? 'Downloading...' : 'Download PDF'}
+                            </Button>
+                        </div>
                     </div>
                     <TemplateSelector selectedTemplate={template} onSelectTemplate={setTemplate} />
-                    <div id="resume-preview-wrapper" className="mt-4 max-h-[80vh] overflow-y-auto bg-slate-50 p-2 rounded-md">
-                        <ResumePreview ref={resumePreviewRef} resumeData={resumeData} template={template} />
+                    <div id="resume-preview-wrapper" className="mt-4 max-h-[80vh] overflow-x-auto overflow-y-auto bg-slate-50 p-4 rounded-md border border-slate-200 shadow-inner scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-transparent flex justify-center lg:block">
+                        <div className="transform scale-[0.45] sm:scale-[0.6] md:scale-[0.7] lg:scale-[0.55] xl:scale-[0.7] 2xl:scale-[0.85] origin-top lg:origin-top-left transition-transform duration-300 ease-out">
+                             <ResumePreview ref={resumePreviewRef} resumeData={resumeData} template={template} />
+                        </div>
                     </div>
                 </Card>
 
                 <div id="ai-tools-column">
-                    <Card>
-                        <h2 className="text-xl font-bold mb-2">AI Analysis</h2>
-                        <p className="text-sm text-slate-600 mb-4">
-                           Get an instant, expert review. Our AI will score your resume against your target job, highlight your strengths, and provide actionable suggestions for improvement.
-                        </p>
+                    <Card className="mb-6">
+                        <h2 className="text-xl font-bold mb-2 flex items-center gap-2">
+                             <SparklesIcon className="w-5 h-5 text-indigo-600" />
+                             Analyze Target Role
+                        </h2>
                         <div className="space-y-4">
                             <Input
                                 id="target-job"
@@ -205,15 +276,11 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mobileView, setToast }) =
                                 placeholder="e.g., Senior Software Engineer"
                             />
                             <div className="flex gap-2 justify-end">
-                                <Button onClick={handleSuggestJobs} disabled={isSuggestingJobs} variant="secondary" icon={<ClipboardListIcon className="w-4 h-4" />}>
+                                <Button onClick={handleSuggestJobs} disabled={isSuggestingJobs} variant="secondary" size="sm" icon={<ClipboardListIcon className="w-4 h-4" />}>
                                     {isSuggestingJobs ? 'Thinking...' : 'Suggest Titles'}
                                 </Button>
-                                <Button onClick={handleGetFeedback} disabled={isLoadingFeedback} icon={<SparklesIcon className="w-4 h-4" />}>
-                                    {isLoadingFeedback ? 'Analyzing...' : 'Get Feedback'}
-                                </Button>
                             </div>
-                            
-                            {suggestedJobs.length > 0 && (
+                             {suggestedJobs.length > 0 && (
                                 <div className="pt-2">
                                     <p className="text-sm font-medium text-slate-600 mb-2">Suggested Job Titles:</p>
                                     <div className="flex flex-wrap gap-2">
@@ -225,17 +292,13 @@ const ResumeBuilder: React.FC<ResumeBuilderProps> = ({ mobileView, setToast }) =
                                     </div>
                                 </div>
                             )}
-                            {errorFeedback && <p className="text-red-500 text-sm mt-2" aria-live="polite">{errorFeedback}</p>}
-                        </div>
-                        <div className="mt-4" aria-live="polite">
-                            <AIFeedback 
-                                feedback={feedback} 
-                                isLoading={isLoadingFeedback} 
-                                setResumeData={setResumeData}
-                                setToast={setToast}
-                            />
                         </div>
                     </Card>
+
+                    <ResumeIntelligence resumeData={resumeData} targetRole={targetJob} />
+                    <div id="resume-export-section" className="mt-6">
+                        <ResumeExport resumeData={resumeData} />
+                    </div>
                 </div>
             </div>
         </div>

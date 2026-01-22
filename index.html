@@ -18,7 +18,36 @@
     <meta property="twitter:description" content="Build a job-winning resume with AI. Get personalized feedback, professional templates, and AI-powered content suggestions to land your dream job." />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            animation: {
+              blob: "blob 7s infinite",
+              "bounce-slow": "bounce 3s infinite",
+              "spin-slow": "spin 3s linear infinite",
+              "fade-in": "fadeIn 0.5s ease-out forwards",
+            },
+            keyframes: {
+              blob: {
+                "0%": { transform: "translate(0px, 0px) scale(1)" },
+                "33%": { transform: "translate(30px, -50px) scale(1.1)" },
+                "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
+                "100%": { transform: "translate(0px, 0px) scale(1)" },
+              },
+              fadeIn: {
+                "0%": { opacity: "0", transform: "scale(0.95)" },
+                "100%": { opacity: "1", transform: "scale(1)" },
+              },
+            },
+            fontFamily: {
+              'dancing-script': ['"Dancing Script"', 'cursive'],
+              sans: ['Inter', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&family=Lora:wght@700&display=swap');
       body {
@@ -136,11 +165,48 @@
 
       .template-professional .professional-grid {
         gap: 1.5rem !important; /* Reduced gap */
+        clear: both !important;
+        width: 100% !important;
+        margin-top: 2rem !important;
       }
 
       .template-professional .full-name {
         font-size: 2.25rem !important; /* Slightly smaller name */
-        margin-bottom: 0.25rem !important;
+        margin-bottom: 0.5rem !important;
+        line-height: 1.2 !important;
+        width: 100% !important;
+      }
+      
+      .template-professional header {
+        margin-bottom: 3rem !important;
+        padding-bottom: 2rem !important;
+        width: 100% !important;
+        display: block !important;
+        clear: both !important;
+        position: relative !important;
+        z-index: 1 !important;
+      }
+      
+      .template-professional header .flex {
+        align-items: flex-start !important;
+        gap: 1.5rem !important;
+        width: 100% !important;
+      }
+      
+      .template-professional header img {
+        width: 5rem !important;
+        height: 5rem !important;
+        flex-shrink: 0 !important;
+      }
+      
+      .template-professional .professional-sidebar {
+        position: relative !important;
+        z-index: 2 !important;
+      }
+      
+      .template-professional .professional-main {
+        position: relative !important;
+        z-index: 2 !important;
       }
 
       #resume-to-download * {

@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import domtoimage from 'dom-to-image-more';
 import { generatePdfWithHtml2Canvas } from './pdfGeneratorHtml2Canvas';
 import { preloadFonts } from './fontLoader';
+import { fixResumeExportStyles } from './pdfExportFixer';
 
 /**
  * Generates a high-quality PDF from an HTML element using an enhanced rendering process.
@@ -68,6 +69,9 @@ export const generatePdfWithDomToImage = async (element: HTMLElement, filename: 
     // Force style recalculation by accessing offsetHeight
     const height = clonedElement.offsetHeight;
     console.log(`Element dimensions: ${element.offsetWidth}x${height}`);
+    
+    // APPLY PDF FIXES TO CLONED DOM FOR DOM-TO-IMAGE FALLBACK
+    fixResumeExportStyles(document); // Note: Applying to main doc context for the temporary print container
     
     // Copy all CSS rules to inline styles for better PDF preservation
     await inlineStyles(clonedElement);

@@ -8,12 +8,12 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 const Input: React.FC<InputProps> = ({ label, id, error, ...props }) => {
-  const errorClasses = 'border-red-500 focus:ring-red-500 focus:border-red-500';
-  const baseClasses = 'block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm';
+  const errorClasses = 'border-red-500 focus:ring-red-500/50 focus:border-red-500';
+  const baseClasses = 'block w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-300 sm:text-sm';
 
   return (
-    <div>
-      {label && <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1">
+    <div className="group">
+      {label && <label htmlFor={id} className="block text-sm font-bold text-slate-700 mb-1.5 ml-1 transition-colors group-focus-within:text-indigo-600">
         {label}
       </label>}
       <input
@@ -21,7 +21,7 @@ const Input: React.FC<InputProps> = ({ label, id, error, ...props }) => {
         className={`${baseClasses} ${error ? errorClasses : ''}`}
         {...props}
       />
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1.5 ml-1 text-xs font-semibold text-red-500 animate-pulse">{error}</p>}
     </div>
   );
 };

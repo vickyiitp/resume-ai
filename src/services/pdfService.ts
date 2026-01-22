@@ -82,7 +82,7 @@ export const generatePdf = async (element: HTMLElement, filename: string): Promi
   } finally {
     // --- Stage 6: Cleanup ---
     // It's crucial to always remove the off-screen container from the DOM
-    // to prevent memory leaks or unintended side effects.
+    // to  prevent memory leaks or unintended side effects.
     if (document.body.contains(printContainer)) {
       document.body.removeChild(printContainer);
     }
